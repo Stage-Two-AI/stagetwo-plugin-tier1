@@ -59,7 +59,7 @@
  * wat er nog ontbreekt: invullen, installeren, committen, pushen, main beschermen en de
  * omgevingen. Een assistent zet die dingen dus nooit met de hand.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LEVERING, STAGE_TWO } from "../../../lib/levering.mjs";
@@ -281,6 +281,48 @@ export function vulIn(map, { naam, omschrijving, reviewer }) {
       throw new Error(`de projectnaam is niet overal ingevuld in ${bestand}`);
     }
   }
+}
+
+/**
+ * Haalt de paden uit `nietMeenemen` van het manifest weg: wat alleen in de template zelf
+ * hoort (zoals de workflow die de template tagt).
+ * Patronen: `map/**` (de hele map) of een pad met `*` in het laatste deel.
+ */
+export function verwijderNietMeenemen(map) {
+  const manifestPad = join(map, ".claude", "stack-manifest.json");
+  if (!existsSync(manifestPad)) return [];
+  const patronen = JSON.parse(readFileSync(manifestPad, "utf8")).nietMeenemen ?? [];
+  const weg = [];
+  for (const patroon of patronen) {
+    if (typeof patroon !== "string" || patroon.includes("..") || patroon.startsWith("/")) continue;
+    if (patroon.endsWith("/**")) {
+      const dir = patroon.slice(0, -3);
+      if (existsSync(join(map, dir))) {
+        rmSync(join(map, dir), { recursive: true, force: true });
+        weg.push(patroon);
+      }
+      continue;
+    }
+    const map2 = dirname(patroon) === "." ? "" : dirname(patroon);
+    const naam = patroon.slice(map2 ? map2.length + 1 : 0);
+    if (!naam.includes("*")) {
+      if (existsSync(join(map, patroon))) {
+        rmSync(join(map, patroon), { recursive: true, force: true });
+        weg.push(patroon);
+      }
+      continue;
+    }
+    const delen = naam.split("*").map((d) => d.replace(/[.+?^$()|[\]{}\\]/g, "\\$&"));
+    const regex = new RegExp(`^${delen.join("[^/]*")}$`);
+    if (!existsSync(join(map, map2))) continue;
+    for (const bestand of readdirSync(join(map, map2))) {
+      if (regex.test(bestand)) {
+        rmSync(join(map, map2, bestand), { recursive: true, force: true });
+        weg.push(map2 ? `${map2}/${bestand}` : bestand);
+      }
+    }
+  }
+  return weg;
 }
 
 /**
@@ -1104,6 +1146,7 @@ export function doeHet(arg, { cwd = process.cwd() } = {}) {
       sh("git", ["clone", "--quiet", kloonAdres(repo), map], { timeout: 300000 });
     }
     stap = "invullen";
+    verwijderNietMeenemen(map);
     vulIn(map, { naam: arg.naam, omschrijving: arg.omschrijving, reviewer });
     zetCloudflareNamen(map, arg.naam);
     if (arg.testmail) zetTestadres(map, arg.testmail);

@@ -28,6 +28,7 @@ import {
   zorgVoorAppInstallatie,
   appZietRepoNiet,
   vulIn,
+  verwijderNietMeenemen,
   zetCloudflareNamen,
   geldigeOrganisatie,
   licentieTekst,
@@ -691,4 +692,20 @@ test("testmail: --testmail wordt gelezen en moet een gewoon mailadres zijn", () 
   assert.equal(goed.testmail, "test@richplant.nl");
   assert.equal(controleerArgumenten(goed), null);
   assert.match(controleerArgumenten(leesArgumenten([...basis, "--testmail", "geen-adres"])), /--testmail/);
+});
+
+test("verwijderNietMeenemen: wat alleen in de template hoort, gaat niet mee naar de app", () => {
+  const map = tijdelijkeMap("niet-meenemen-");
+  schrijfBestanden(map, {
+    ".claude/stack-manifest.json": JSON.stringify({ nietMeenemen: [".github/workflows/taggen.yml", "../buiten", "bestaat-niet.txt"] }),
+    ".github/workflows/taggen.yml": "x",
+    ".github/workflows/ci.yml": "x",
+    "src/main.tsx": "x",
+  });
+  assert.deepEqual(verwijderNietMeenemen(map), [".github/workflows/taggen.yml"]);
+  assert.ok(!existsSync(join(map, ".github/workflows/taggen.yml")));
+  for (const blijft of [".github/workflows/ci.yml", "src/main.tsx", ".claude/stack-manifest.json"]) {
+    assert.ok(existsSync(join(map, blijft)), blijft);
+  }
+  assert.deepEqual(verwijderNietMeenemen(tijdelijkeMap("geen-manifest-")), [], "zonder manifest: niets");
 });
