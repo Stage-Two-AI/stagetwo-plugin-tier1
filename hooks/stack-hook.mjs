@@ -15,6 +15,10 @@
  * dan is het een app van een ander spoor (Vercel of Cloudflare + Supabase) en doet deze plugin niets. Kapotte invoer is ook een no-op: een hook die
  * crasht mag nooit de sessie in de weg zitten.
  *
+ * De kopie van de template in de organisatie van een klant (lib/werkmap.mjs, isTemplateKopie;
+ * uitgave 49) is geen app: bij sessiestart één regel die dat zegt, en bij PreToolUse weigert de
+ * bewaker daar elke wijziging. In de bronrepo van Stage Two zelf geldt dat niet.
+ *
  * PreToolUse: beoordeelTool weigert templatebestanden en riskante Bash-opdrachten; een
  * weigering gaat als JSON (permissionDecision: deny) naar stdout, exit 0.
  *
@@ -50,11 +54,12 @@ import { join } from "node:path";
 import { andereAppsAchter, repoUitOrigin } from "../lib/andere-apps.mjs";
 import { isLightManifest } from "../lib/manifest.mjs";
 import { haalUpdates, uitgavenTussen } from "../lib/updates.mjs";
-import { appsInWerkmap, eigenaarUitOrigin, originVan } from "../lib/werkmap.mjs";
+import { appsInWerkmap, eigenaarUitOrigin, isTemplateKopie, originVan } from "../lib/werkmap.mjs";
 import {
   beoordeelStart,
   beoordeelTool,
   beoordeelWerkmap,
+  MELDING_SJABLOON,
   meldingAndereApps,
   meldingWerkmap,
   moetControleren,
@@ -199,6 +204,7 @@ function preToolUse(projectmap, manifest, event) {
     beoordeelTool({
       projectmap,
       manifest,
+      sjabloon: isTemplateKopie(projectmap),
       toolName: event.tool_name,
       toolInput: event.tool_input,
       env: process.env,
@@ -255,7 +261,11 @@ async function main() {
   // Een app van een ander spoor (Vercel, of Cloudflare + Supabase) is voor een andere plugin.
   if (!isLightManifest(manifest)) return;
 
-  if (event.hook_event_name === "SessionStart") await sessieStart(projectmap);
+  if (event.hook_event_name === "SessionStart") {
+    // De kopie van de template bij een klant: één regel, en geen vergelijking met zichzelf.
+    if (isTemplateKopie(projectmap)) process.stdout.write(`${MELDING_SJABLOON}\n`);
+    else await sessieStart(projectmap);
+  }
   else if (event.hook_event_name === "PreToolUse") preToolUse(projectmap, manifest, event);
 }
 
