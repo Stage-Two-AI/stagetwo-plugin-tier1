@@ -60,8 +60,8 @@ const toon = (map, ref, pad) => {
 
 test("abonnees.json: orgs als tekst of als object; een vreemde naam is een fout", () => {
   metMap((map) => {
-    writeFileSync(join(map, "abonnees.json"), JSON.stringify({ abonnees: ["Winco-Holland-B-V", { org: "Richplant-BV", klant: "Richplant" }] }));
-    assert.deepEqual(leesAbonnees(map), ["Winco-Holland-B-V", "Richplant-BV"]);
+    writeFileSync(join(map, "abonnees.json"), JSON.stringify({ abonnees: ["Ander-Holland-B-V", { org: "Voorbeeld-BV", klant: "Voorbeeld" }] }));
+    assert.deepEqual(leesAbonnees(map), ["Ander-Holland-B-V", "Voorbeeld-BV"]);
     writeFileSync(join(map, "abonnees.json"), JSON.stringify({ abonnees: ["../evil"] }));
     assert.throws(() => leesAbonnees(map), /geen geldige GitHub-org/);
   });
@@ -72,9 +72,9 @@ test("de abonneelijst van deze repo is geldig", () => {
 });
 
 test("leveringVoor: dezelfde reponamen als bij Stage Two, in de org van de klant", () => {
-  const l = leveringVoor("Richplant-BV");
-  assert.equal(l.plugin, `Richplant-BV/${STAGE_TWO.plugin.split("/")[1]}`);
-  assert.equal(l.template, `Richplant-BV/${STAGE_TWO.template.split("/")[1]}`);
+  const l = leveringVoor("Voorbeeld-BV");
+  assert.equal(l.plugin, `Voorbeeld-BV/${STAGE_TWO.plugin.split("/")[1]}`);
+  assert.equal(l.template, `Voorbeeld-BV/${STAGE_TWO.template.split("/")[1]}`);
 });
 
 test("plugin: vanaf de tag, zonder abonnees.json en workflow, met levering.json; tweede run doet niets; nieuwe versie komt erbovenop", () => {

@@ -64,7 +64,7 @@ export function leesOpties(argv) {
 
 /** Waarom deze org niet mag, of null. */
 export function weigering(org, abonnees) {
-  if (!ORG_VORM.test(org ?? "")) return "geef de GitHub-org van de klant mee (invoer org), bijvoorbeeld Richplant-BV";
+  if (!ORG_VORM.test(org ?? "")) return "geef de GitHub-org van de klant mee (invoer org), bijvoorbeeld Voorbeeld-BV";
   if (org.toLowerCase() === STAGE_TWO_ORG.toLowerCase()) return `${STAGE_TWO_ORG} is de org van Stage Two zelf; daar blijft de App staan`;
   if (abonnees.some((a) => String(a).toLowerCase() === org.toLowerCase())) {
     return `${org} staat nog in abonnees.json; haal de klant daar eerst uit (pull request, merge) en start daarna Levering stoppen opnieuw`;

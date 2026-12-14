@@ -155,7 +155,7 @@ export function controleerArgumenten(arg) {
     return "--testmail: een gewoon mailadres waar de testmails van de app heen gaan (bijvoorbeeld test@bedrijf.nl)";
   }
   if (arg.organisatie !== null && arg.organisatie !== undefined && !geldigeOrganisatie(arg.organisatie)) {
-    return "--organisatie: de naam van het bedrijf, op één regel en hooguit 100 tekens (bijvoorbeeld \"Richplant B.V.\")";
+    return "--organisatie: de naam van het bedrijf, op één regel en hooguit 100 tekens (bijvoorbeeld \"Voorbeeld B.V.\")";
   }
   return null;
 }

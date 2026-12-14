@@ -106,18 +106,18 @@ test("controle: precies één modus, geldige naam en eigenaar", () => {
 });
 
 test("reviewer: altijd de bouwer zelf, ook als Stage Two lid is", () => {
-  assert.deepEqual(kiesReviewer({ login: "bart", eigenaar: "Richplant-BV" }), { reviewer: "bart" });
+  assert.deepEqual(kiesReviewer({ login: "bart", eigenaar: "Voorbeeld-BV" }), { reviewer: "bart" });
   assert.deepEqual(kiesReviewer({ login: "bart" }), { reviewer: "bart" });
 });
 
 test("reviewer: start Stage Two een klant-app, dan het bedrijfsaccount uit CODEOWNERS van de beheer-repo, nooit Stage Two", () => {
-  const codeowners = ["# eigenaren van de beheer-repo\n* @StageTwoAI @richplant-beheer\n"];
-  assert.deepEqual(kiesReviewer({ login: STAGE_TWO_LOGIN, eigenaar: "Richplant-BV", beheerCodeowners: codeowners }), { reviewer: "richplant-beheer" });
-  assert.deepEqual(kiesReviewer({ login: "stagetwoai", eigenaar: "Richplant-BV", beheerCodeowners: ["* @richplant-beheer @StageTwoAI"] }), { reviewer: "richplant-beheer" }, "hoofdletters tellen niet");
-  const fout = kiesReviewer({ login: STAGE_TWO_LOGIN, eigenaar: "Richplant-BV", beheerCodeowners: ["* @StageTwoAI @Richplant-BV/toegangsbeheer\n"] });
+  const codeowners = ["# eigenaren van de beheer-repo\n* @StageTwoAI @voorbeeld-beheer\n"];
+  assert.deepEqual(kiesReviewer({ login: STAGE_TWO_LOGIN, eigenaar: "Voorbeeld-BV", beheerCodeowners: codeowners }), { reviewer: "voorbeeld-beheer" });
+  assert.deepEqual(kiesReviewer({ login: "stagetwoai", eigenaar: "Voorbeeld-BV", beheerCodeowners: ["* @voorbeeld-beheer @StageTwoAI"] }), { reviewer: "voorbeeld-beheer" }, "hoofdletters tellen niet");
+  const fout = kiesReviewer({ login: STAGE_TWO_LOGIN, eigenaar: "Voorbeeld-BV", beheerCodeowners: ["* @StageTwoAI @Voorbeeld-BV/toegangsbeheer\n"] });
   assert.equal(fout.reviewer, undefined);
   assert.match(fout.fout, /bedrijfsaccount/);
-  assert.match(kiesReviewer({ login: STAGE_TWO_LOGIN, eigenaar: "Richplant-BV" }).fout, /Richplant-BV/, "geen beheer-repo of geen CODEOWNERS: duidelijke melding");
+  assert.match(kiesReviewer({ login: STAGE_TWO_LOGIN, eigenaar: "Voorbeeld-BV" }).fout, /Voorbeeld-BV/, "geen beheer-repo of geen CODEOWNERS: duidelijke melding");
 });
 
 test("reviewer: in de eigen org van Stage Two blijft StageTwoAI", () => {
@@ -197,7 +197,7 @@ test("na inrichting: eerste uitrol, waarschuwingen doorgeven, altijd Sentry", ()
 test("toegang.json: staat de app erin, en toevoegen laat de rest precies staan", () => {
   const toegang = {
     $beschrijving: "wie bij welke app mag",
-    groepen: { kantoor: { domeinen: ["richplant.nl"] }, it: { adressen: ["it@richplant.nl"] } },
+    groepen: { kantoor: { domeinen: ["voorbeeld.nl"] }, it: { adressen: ["it@voorbeeld.nl"] } },
     apps: { oud: ["it"] },
   };
   assert.deepEqual(controleerToegang(toegang, "oud"), { staatErin: true, groepen: ["kantoor", "it"] });
@@ -349,14 +349,14 @@ function leesJsonc(tekst) {
 test("Cloudflare-namen: Worker, database en bestanden voor productie <naam>, voor de previews <naam>-test", () => {
   const map = tijdelijkeMap("cf-namen-");
   schrijfBestanden(map, { "wrangler.jsonc": WRANGLER });
-  zetCloudflareNamen(map, "richplant-start");
+  zetCloudflareNamen(map, "voorbeeld-start");
   const na = readFileSync(join(map, "wrangler.jsonc"), "utf8");
   const config = leesJsonc(na);
-  assert.equal(config.name, "richplant-start");
-  assert.equal(config.d1_databases[0].database_name, "richplant-start");
-  assert.equal(config.r2_buckets[0].bucket_name, "richplant-start");
-  assert.equal(config.env.preview.d1_databases[0].database_name, "richplant-start-test");
-  assert.equal(config.env.preview.r2_buckets[0].bucket_name, "richplant-start-test");
+  assert.equal(config.name, "voorbeeld-start");
+  assert.equal(config.d1_databases[0].database_name, "voorbeeld-start");
+  assert.equal(config.r2_buckets[0].bucket_name, "voorbeeld-start");
+  assert.equal(config.env.preview.d1_databases[0].database_name, "voorbeeld-start-test");
+  assert.equal(config.env.preview.r2_buckets[0].bucket_name, "voorbeeld-start-test");
   assert.doesNotMatch(na, /light-proef/, "geen proefnaam meer over");
 });
 
@@ -608,11 +608,11 @@ const SETTINGS_TEMPLATE = `{
 test("zetPluginBron: bij een abonnee wijst de app naar zijn eigen kopie van de plugin", () => {
   const map = verseTemplate();
   schrijfBestanden(map, { ".claude/settings.json": SETTINGS_TEMPLATE });
-  assert.equal(zetPluginBron(map, "Richplant-BV/stagetwo-plugin-tier1"), "Richplant-BV/stagetwo-plugin-tier1");
+  assert.equal(zetPluginBron(map, "Voorbeeld-BV/stagetwo-plugin-tier1"), "Voorbeeld-BV/stagetwo-plugin-tier1");
   const na = readFileSync(join(map, ".claude/settings.json"), "utf8");
-  assert.equal(na, SETTINGS_TEMPLATE.replace("Stage-Two-AI/stagetwo-plugin-tier1", "Richplant-BV/stagetwo-plugin-tier1"));
+  assert.equal(na, SETTINGS_TEMPLATE.replace("Stage-Two-AI/stagetwo-plugin-tier1", "Voorbeeld-BV/stagetwo-plugin-tier1"));
   assert.doesNotMatch(na, /autoUpdate/, "nieuwe-app zet geen autoUpdate in de app; dat beslist de bouwer op zijn computer");
-  assert.equal(zetPluginBron(map, "Richplant-BV/stagetwo-plugin-tier1"), "Richplant-BV/stagetwo-plugin-tier1", "tweede keer: niets te doen");
+  assert.equal(zetPluginBron(map, "Voorbeeld-BV/stagetwo-plugin-tier1"), "Voorbeeld-BV/stagetwo-plugin-tier1", "tweede keer: niets te doen");
 });
 
 test("zetPluginBron: zonder levering.json (eigen apps van Stage Two) blijft de bronrepo", () => {
@@ -624,9 +624,9 @@ test("zetPluginBron: zonder levering.json (eigen apps van Stage Two) blijft de b
 });
 
 test("licentieTekst: eigen code van de organisatie, onderdelen van Stage Two in LICENSE-STAGE-TWO", () => {
-  const tekst = licentieTekst("Richplant B.V.", 2026);
-  assert.match(tekst, /Copyright \(c\) 2026 Richplant B\.V\./);
-  assert.match(tekst, /is van Richplant B\.V\. Alle rechten voorbehouden/);
+  const tekst = licentieTekst("Voorbeeld B.V.", 2026);
+  assert.match(tekst, /Copyright \(c\) 2026 Voorbeeld B\.V\./);
+  assert.match(tekst, /is van Voorbeeld B\.V\. Alle rechten voorbehouden/);
   assert.match(tekst, /LICENSE-STAGE-TWO/);
   assert.doesNotMatch(tekst, /<organisatie>|MIT|\u2014/);
 });
@@ -634,30 +634,30 @@ test("licentieTekst: eigen code van de organisatie, onderdelen van Stage Two in 
 test("zetLicentie: vervangt de LICENSE van de template, laat LICENSE-STAGE-TWO en een eigen LICENSE staan", () => {
   const map = verseTemplate();
   schrijfBestanden(map, { LICENSE: "Licentie van deze app\n\nis van <organisatie>.\n", "LICENSE-STAGE-TWO": "Gebruiksrecht Stage Two\n" });
-  assert.deepEqual(zetLicentie(map, " Richplant B.V. "), { gezet: true, organisatie: "Richplant B.V." });
-  assert.match(readFileSync(join(map, "LICENSE"), "utf8"), /is van Richplant B\.V\./);
+  assert.deepEqual(zetLicentie(map, " Voorbeeld B.V. "), { gezet: true, organisatie: "Voorbeeld B.V." });
+  assert.match(readFileSync(join(map, "LICENSE"), "utf8"), /is van Voorbeeld B\.V\./);
   assert.equal(readFileSync(join(map, "LICENSE-STAGE-TWO"), "utf8"), "Gebruiksrecht Stage Two\n");
   // Hervatten of een eigen LICENSE: niet nog eens overschrijven.
-  writeFileSync(join(map, "LICENSE"), "MIT License\nCopyright (c) 2026 Richplant\n");
+  writeFileSync(join(map, "LICENSE"), "MIT License\nCopyright (c) 2026 Voorbeeld\n");
   assert.equal(zetLicentie(map, "Ander").gezet, false);
-  assert.match(readFileSync(join(map, "LICENSE"), "utf8"), /Copyright \(c\) 2026 Richplant/);
+  assert.match(readFileSync(join(map, "LICENSE"), "utf8"), /Copyright \(c\) 2026 Voorbeeld/);
 });
 
 test("zetLicentie: een oudere template zonder LICENSE-STAGE-TWO blijft zoals hij is", () => {
   const map = verseTemplate();
   schrijfBestanden(map, { LICENSE: "MIT License\n\nCopyright (c) 2026 Stage Two\n" });
-  const r = zetLicentie(map, "Richplant B.V.");
+  const r = zetLicentie(map, "Voorbeeld B.V.");
   assert.equal(r.gezet, false);
   assert.match(r.reden, /LICENSE-STAGE-TWO/);
   assert.equal(readFileSync(join(map, "LICENSE"), "utf8"), "MIT License\n\nCopyright (c) 2026 Stage Two\n");
 });
 
 test("organisatie: --organisatie wint, dan de naam op GitHub, dan de inlognaam", () => {
-  assert.equal(organisatieNaam("Richplant-BV", "Richplant B.V.", () => "Iets anders"), "Richplant B.V.");
-  assert.equal(organisatieNaam("Richplant-BV", null, () => "Richplant"), "Richplant");
-  assert.equal(organisatieNaam("Richplant-BV", null, () => null), "Richplant-BV");
-  assert.equal(organisatieNaam("Richplant-BV", null, () => "regel\nbreuk"), "Richplant-BV");
-  assert.equal(geldigeOrganisatie("Winco Holland B.V."), true);
+  assert.equal(organisatieNaam("Voorbeeld-BV", "Voorbeeld B.V.", () => "Iets anders"), "Voorbeeld B.V.");
+  assert.equal(organisatieNaam("Voorbeeld-BV", null, () => "Voorbeeld"), "Voorbeeld");
+  assert.equal(organisatieNaam("Voorbeeld-BV", null, () => null), "Voorbeeld-BV");
+  assert.equal(organisatieNaam("Voorbeeld-BV", null, () => "regel\nbreuk"), "Voorbeeld-BV");
+  assert.equal(geldigeOrganisatie("Ander Holland B.V."), true);
   for (const fout of ["", "x", "a\nb", "<organisatie>", "x".repeat(101)]) assert.equal(geldigeOrganisatie(fout), false, fout);
 });
 
@@ -686,10 +686,10 @@ test("Sentry: per app op de app-repo met VITE_SENTRY_DSN, niet meer via de behee
 });
 
 test("testmail: --testmail wordt gelezen en moet een gewoon mailadres zijn", () => {
-  const basis = ["--json", "--droogloop", "--naam", "intern", "--eigenaar", "Richplant-BV"];
+  const basis = ["--json", "--droogloop", "--naam", "intern", "--eigenaar", "Voorbeeld-BV"];
   assert.equal(leesArgumenten(basis).testmail, null);
-  const goed = leesArgumenten([...basis, "--testmail", "test@richplant.nl"]);
-  assert.equal(goed.testmail, "test@richplant.nl");
+  const goed = leesArgumenten([...basis, "--testmail", "test@voorbeeld.nl"]);
+  assert.equal(goed.testmail, "test@voorbeeld.nl");
   assert.equal(controleerArgumenten(goed), null);
   assert.match(controleerArgumenten(leesArgumenten([...basis, "--testmail", "geen-adres"])), /--testmail/);
 });

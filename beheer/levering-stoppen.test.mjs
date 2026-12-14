@@ -25,8 +25,8 @@ function nepFetch(antwoorden) {
   return { fetchFn, aanroepen };
 }
 
-const GEVONDEN = { status: 200, data: { id: 4242, account: { login: "Richplant-BV" }, repository_selection: "selected" } };
-const basis = (extra = {}) => ({ org: "Richplant-BV", appId: "123", sleutel: SLEUTEL, abonnees: [], nu: NU, ...extra });
+const GEVONDEN = { status: 200, data: { id: 4242, account: { login: "Voorbeeld-BV" }, repository_selection: "selected" } };
+const basis = (extra = {}) => ({ org: "Voorbeeld-BV", appId: "123", sleutel: SLEUTEL, abonnees: [], nu: NU, ...extra });
 
 test("JWT: RS256, iss is de App ID, geldig van een minuut terug tot negen minuten vooruit, en echt ondertekend", () => {
   const jwt = maakJwt({ appId: 123, sleutel: SLEUTEL, nu: NU });
@@ -39,16 +39,16 @@ test("JWT: RS256, iss is de App ID, geldig van een minuut terug tot negen minute
 });
 
 test("stoppen: installatie opzoeken met de JWT van de App en verwijderen", async () => {
-  const w = nepFetch({ "GET /orgs/Richplant-BV/installation": GEVONDEN, "DELETE /app/installations/4242": { status: 204 } });
+  const w = nepFetch({ "GET /orgs/Voorbeeld-BV/installation": GEVONDEN, "DELETE /app/installations/4242": { status: 204 } });
   const r = await stopLevering({ ...basis(), fetchFn: w.fetchFn });
   assert.equal(r.status, "gestopt", r.reden);
-  assert.deepEqual(r.installatie, { id: 4242, account: "Richplant-BV", repos: "selected" });
-  assert.deepEqual(w.aanroepen.map((a) => `${a.methode} ${a.pad}`), ["GET /orgs/Richplant-BV/installation", "DELETE /app/installations/4242"]);
+  assert.deepEqual(r.installatie, { id: 4242, account: "Voorbeeld-BV", repos: "selected" });
+  assert.deepEqual(w.aanroepen.map((a) => `${a.methode} ${a.pad}`), ["GET /orgs/Voorbeeld-BV/installation", "DELETE /app/installations/4242"]);
   assert.ok(w.aanroepen.every((a) => a.auth === `Bearer ${maakJwt({ appId: "123", sleutel: SLEUTEL, nu: NU })}`));
 });
 
 test("droogloop: alleen opzoeken, niets verwijderen", async () => {
-  const w = nepFetch({ "GET /orgs/Richplant-BV/installation": GEVONDEN });
+  const w = nepFetch({ "GET /orgs/Voorbeeld-BV/installation": GEVONDEN });
   const r = await stopLevering({ ...basis({ droog: true }), fetchFn: w.fetchFn });
   assert.equal(r.status, "zou-stoppen");
   assert.equal(r.installatie.id, 4242);
@@ -64,32 +64,32 @@ test("App staat er al niet (de klant haalde hem zelf weg): niets te doen, geen f
 
 test("weigert vóór elke aanroep: org nog in abonnees.json, de org van Stage Two, een ongeldige org, of geen sleutel", async () => {
   for (const [extra, patroon] of [
-    [{ abonnees: ["richplant-bv"] }, /abonnees\.json/],
+    [{ abonnees: ["voorbeeld-bv"] }, /abonnees\.json/],
     [{ org: STAGE_TWO_ORG }, /Stage Two zelf/],
     [{ org: "geen org/x" }, /GitHub-org/],
     [{ sleutel: "" }, /LEVERING_APP_PRIVATE_KEY/],
     [{ sleutel: "geen pem" }, /App-sleutel/],
   ]) {
-    const w = nepFetch({ "GET /orgs/Richplant-BV/installation": GEVONDEN });
+    const w = nepFetch({ "GET /orgs/Voorbeeld-BV/installation": GEVONDEN });
     const r = await stopLevering({ ...basis(extra), fetchFn: w.fetchFn });
     assert.equal(r.status, "mislukt");
     assert.match(r.reden, patroon);
     assert.equal(w.aanroepen.length, 0, "niets naar GitHub");
   }
-  assert.equal(weigering("Richplant-BV", ["Ander-BV"]), null);
+  assert.equal(weigering("Voorbeeld-BV", ["Ander-BV"]), null);
 });
 
 test("fouten van GitHub komen als één zin terug", async () => {
-  const w = nepFetch({ "GET /orgs/Richplant-BV/installation": { status: 401, data: { message: "Bad credentials" } } });
+  const w = nepFetch({ "GET /orgs/Voorbeeld-BV/installation": { status: 401, data: { message: "Bad credentials" } } });
   assert.match((await stopLevering({ ...basis(), fetchFn: w.fetchFn })).reden, /HTTP 401: Bad credentials/);
-  const w2 = nepFetch({ "GET /orgs/Richplant-BV/installation": GEVONDEN, "DELETE /app/installations/4242": { status: 403, data: { message: "Forbidden" } } });
+  const w2 = nepFetch({ "GET /orgs/Voorbeeld-BV/installation": GEVONDEN, "DELETE /app/installations/4242": { status: 403, data: { message: "Forbidden" } } });
   const r = await stopLevering({ ...basis(), fetchFn: w2.fetchFn });
   assert.equal(r.status, "mislukt");
   assert.match(r.reden, /verwijderen gaf HTTP 403/);
 });
 
 test("opdrachtregel: --org en --droog, iets anders is een fout", () => {
-  assert.deepEqual(leesOpties(["--org", "Richplant-BV", "--droog"]), { org: "Richplant-BV", droog: true });
+  assert.deepEqual(leesOpties(["--org", "Voorbeeld-BV", "--droog"]), { org: "Voorbeeld-BV", droog: true });
   assert.throws(() => leesOpties(["--alles"]), /onbekend argument/);
 });
 

@@ -6,7 +6,8 @@ description: Een nieuwe app starten op tier 1 van Stage Two (één Cloudflare Wo
 Je helpt iemand die niet technisch is om een nieuwe app goed te beginnen. Het gesprek
 is het belangrijkste deel: de keuzes hieronder zijn achteraf duur om te veranderen. Praat
 in gewone taal, stel één vraag tegelijk, en geef bij elke keuze een advies met de reden.
-De gebruiker beslist. Voer niets uit wat hier niet staat.
+De gebruiker beslist. Voer niets uit wat hier niet staat: de bouwer heeft geen beheersleutels,
+en een poging daarbuiten loopt vast op een inlogscherm.
 
 ## In de cloud (een thread op claude.ai)
 
@@ -143,7 +144,7 @@ node "${CLAUDE_SKILL_DIR}/scripts/nieuwe-app.mjs" --json --droogloop --naam "<na
 ```
 
 `<bedrijfsnaam>` is de naam van het bedrijf waarvoor de app is, zoals je die uit het gesprek of
-de map kent (bijvoorbeeld "Richplant B.V."); die komt in de `LICENSE` van de app. Weet je hem
+de map kent (bijvoorbeeld "Voorbeeld B.V."); die komt in de `LICENSE` van de app. Weet je hem
 niet, laat `--organisatie` dan weg: het script neemt de naam van de organisatie op GitHub.
 
 Het antwoord is één JSON-object met een `status`.

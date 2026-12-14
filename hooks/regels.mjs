@@ -5,14 +5,20 @@
  *
  * Het onderliggende principe (uit de vorige hook in de template): een afspraak die de
  * agent moet ónthouden, breekt uiteindelijk; een afspraak die de tooling afdwingt, niet.
- * Er staat hier geen regel die niet óók zonder deze hook wordt afgedwongen: `pnpm dev`
- * weigert zelf (scripts/dev.mjs), pushen naar main en force-pushen weigert de ruleset,
- * en wijzigingen aan templatebestanden laat de check guard:template rood staan. De hook
- * maakt dat alleen eerder merkbaar: bij de toetsaanslag in plaats van bij een rode check.
+ * Er staat hier geen weigering die niet óók zonder deze hook wordt afgedwongen: `pnpm dev`
+ * weigert zelf (scripts/dev.mjs), pushen en force-pushen naar main weigert de ruleset, en
+ * wijzigingen aan templatebestanden laat de check guard:template rood staan. De hook maakt
+ * dat alleen eerder merkbaar: bij de toetsaanslag in plaats van bij een rode check.
+ *
+ * Sinds uitgave 50 (melding #151) staat hij daar weer precies op: een push wordt beoordeeld op
+ * zijn doel en niet op het woord "main" ergens in de regel, `--force-with-lease` naar een eigen
+ * branch mag, `wrangler deploy --dry-run` mag, een nieuw bestand in .claude/ of
+ * .github/workflows/ mag (alleen de bestanden uit het manifest zijn beschermd), en een pull
+ * request zonder concept krijgt een waarschuwing in plaats van een weigering.
  *
  * Welke paden van de template zijn, komt uit .claude/stack-manifest.json van de repo
- * zelf (R4): de lijst `vervangen`, plus expliciet .github/CODEOWNERS en de twee
- * prefixen .github/workflows/ en .claude/ (nieuwe bestanden daar zijn even gevoelig).
+ * zelf (R4): de lijst `vervangen`, plus expliciet .github/CODEOWNERS. Een nieuw bestand in .github/workflows/ of .claude/ is van het
+ * project (sinds uitgave 50): guard:template kijkt ook alleen naar de lijst.
  * De bestanden uit `sleutelsSamenvoegen` (package.json) en `tussenMarkeringen`
  * (AGENTS.md) zijn níet beschermd: het projectdeel daarvan mag bewerkt worden en de
  * CI-check bewaakt het templatedeel.
@@ -27,8 +33,9 @@
  * Dat is een vroege waarschuwing, geen volledige shell: wat hier doorglipt, zet guard:template
  * alsnog rood. Terugzetten mag altijd (`git checkout`, `git restore`).
  *
- * En één regel dwingt een afspraak af die eerder alleen in de route stond: een pull request
- * begint als concept (`gh pr create --draft`). Een volle Kwaliteitspoort bij elke tussenstap
+ * En één regel herinnert aan een afspraak uit de route: een pull request begint als concept
+ * (`gh pr create --draft`). Tot uitgave 50 was dat een weigering; nu een waarschuwing
+ * (`context`), want GitHub dwingt het niet af (keuze van Christijn, 14-12-2026). Een volle Kwaliteitspoort bij elke tussenstap
  * kost GitHub-minuten (meting oktober 2026: de grootste post). Sinds uitgave 45 geldt die regel
  * ook voor de twee wegen waarlangs een pull request in een cloudsessie (claude.ai) ontstaat,
  * want `gh pr create` werkt daar niet: `gh api repos/<eigenaar>/<naam>/pulls -X POST` zonder
@@ -73,11 +80,12 @@ const PAD_VELD = {
 };
 
 /** Mappen waarin elk bestand, ook een nieuw, bij de template hoort. */
-export const BESCHERMDE_PREFIXEN = [".github/workflows/", ".claude/"];
+export const BESCHERMDE_PREFIXEN = [];
 
-/** De uitleg bij de regel "een pull request begint als concept", voor alle drie de wegen. */
+/** De herinnering bij een pull request zonder concept, voor alle drie de wegen. Een waarschuwing, geen weigering. */
 const CONCEPT_REDEN = [
-  "Een pull request begint altijd als concept: `gh pr create --draft`.",
+  "stack: deze pull request gaat open zonder concept. Dat mag, maar de afspraak is dat een pull",
+  "request als concept begint: `gh pr create --draft`. Is hij al klaar om te beoordelen, dan is dit goed.",
   "In een cloudsessie werkt `gh pr create` niet. Daar is het",
   "`gh api repos/<eigenaar>/<naam>/pulls -X POST -f title=... -f head=... -f base=main -f body=... -F draft=true`,",
   "of het gereedschap van de GitHub-koppeling met `draft: true`.",
@@ -121,8 +129,9 @@ export const BASH_REGELS = [
     ].join("\n"),
   },
   {
-    // Ook `git -C <map> push`, zoals vanuit een werkmap boven de apps.
-    patroon: /git\s+(?:-C\s+\S+\s+)?push\b[^&|;]*\b(?:main|master)\b/,
+    // Naar het doel van de push kijken (uitgave 50): `git push -u origin fix-main-menu` mag, `git push
+    // origin main` en `git push origin HEAD:main` niet. Ook `git -C <map> push`, vanuit een werkmap.
+    past: (opdracht) => pushNaarMain(gitPush(opdracht)),
     reden: [
       "Rechtstreeks naar main pushen kan niet, en hoeft niet.",
       "",
@@ -131,12 +140,14 @@ export const BASH_REGELS = [
     ].join("\n"),
   },
   {
-    patroon: /git\s+(?:-C\s+\S+\s+)?push\b[^&|;]*(?:--force\b|--force-with-lease\b|\s-f\b)/,
+    // `--force-with-lease` naar een eigen branch mag (uitgave 50): GitHub weigert alleen op main.
+    past: (opdracht) => forcePushTeVeel(gitPush(opdracht)),
     reden: [
-      "Force pushen is uitgezet op deze repo.",
+      "Deze force push gaat niet.",
       "",
-      "Het herschrijft historie die anderen al hebben opgehaald. Los het op met een",
-      "extra commit of een revert.",
+      "Naar main kan het nooit, en een gewone --force herschrijft historie die anderen al",
+      "hebben opgehaald. Naar je eigen branch kan het wel, veilig: `git push --force-with-lease`.",
+      "Of los het op met een extra commit of een revert.",
     ].join("\n"),
   },
   {
@@ -144,6 +155,8 @@ export const BASH_REGELS = [
     // --remote werkt wrangler d1 en r2 op de lokale kopie (.wrangler/); dat mag gewoon.
     patroon:
       /\bwrangler\s+(?:deploy\b|login\b|versions\s+(?:upload|deploy)\b|secret\b|d1\s+(?:create|delete)\b|r2\s+bucket\b|(?:d1|r2)\b[^&|;]*\s--remote\b)/,
+    // Een proefrun rolt niets uit (uitgave 50).
+    behalve: /\bwrangler\s+(?:deploy|versions\s+upload)\b.*\s--dry-run\b/,
     reden: [
       "Niet met de hand uitrollen of aan de database of bestanden van een omgeving zitten.",
       "",
@@ -162,9 +175,65 @@ export const BASH_REGELS = [
     // echte opdrachten in de regel, niet naar de tekst.
     patroon: /\bgh\s+pr\s+create\b|\bgh\s+api\b[^\n]*\/pulls\b/,
     tenzij: (commando) => !segmenten(lexeer(commando)).some((seg) => isPrZonderConcept(woordenVan(seg))),
+    waarschuwing: true,
     reden: CONCEPT_REDEN,
   },
 ];
+
+/**
+ * De argumenten van `git push` in één uitgevoerde opdracht (de woorden met een spatie ertussen),
+ * als `{vlaggen, remote, refspecs}`; null als het geen `git push` is.
+ */
+export function gitPush(opdracht) {
+  const woorden = String(opdracht).split(" ").filter(Boolean);
+  let k = woorden.findIndex((w) => naamVan(w) === "git");
+  if (k === -1) return null;
+  k++;
+  while (k < woorden.length && woorden[k].startsWith("-")) {
+    if (["-C", "-c", "--git-dir", "--work-tree", "--namespace"].includes(woorden[k])) k++;
+    k++;
+  }
+  if (woorden[k] !== "push") return null;
+  const vlaggen = [];
+  const vrij = [];
+  const MET_WAARDE = new Set(["-o", "--push-option", "--repo", "--receive-pack", "--exec"]);
+  for (let i = k + 1; i < woorden.length; i++) {
+    const w = woorden[i];
+    if (w === "--") {
+      vrij.push(...woorden.slice(i + 1));
+      break;
+    }
+    if (w.startsWith("-")) {
+      vlaggen.push(w);
+      if (MET_WAARDE.has(w)) i++;
+    } else vrij.push(w);
+  }
+  return { vlaggen, remote: vrij[0] ?? null, refspecs: vrij.slice(1) };
+}
+
+const HOOFDTAK = /^(?:refs\/heads\/)?(?:main|master)$/;
+
+/** Het doel van een refspec: `x:main` en `main` en `+main` gaan allemaal naar main. */
+function doelVan(refspec) {
+  const zonderPlus = refspec.replace(/^\+/, "");
+  return zonderPlus.includes(":") ? zonderPlus.split(":").pop() : zonderPlus;
+}
+
+/** Gaat deze push naar main of master? Alleen als dat er als doel staat. */
+export function pushNaarMain(push) {
+  if (!push) return false;
+  if (push.vlaggen.some((v) => v === "--mirror")) return true;
+  return push.refspecs.some((r) => HOOFDTAK.test(doelVan(r)));
+}
+
+/** Een force push die niet mag: naar main, of met een gewone --force (of -f, of een `+refspec`). */
+export function forcePushTeVeel(push) {
+  if (!push) return false;
+  const gewoon = push.vlaggen.some((v) => v === "--force" || /^-[A-Za-z]*f[A-Za-z]*$/.test(v)) || push.refspecs.some((r) => r.startsWith("+"));
+  const lease = push.vlaggen.some((v) => v === "--force-with-lease" || v.startsWith("--force-with-lease=") || v === "--force-if-includes");
+  if (gewoon) return true;
+  return lease && pushNaarMain(push);
+}
 
 /** Een pull request openen zonder concept, in deze woorden van één opdracht: met `gh pr create` of via de REST-API. */
 function isPrZonderConcept(woorden) {
@@ -207,7 +276,7 @@ export function isPrKoppeling(toolName) {
 
 /** Een pull request via de GitHub-koppeling: alleen met `draft: true`. */
 function beoordeelPrKoppeling(toolInput) {
-  return toolInput.draft === true ? { weiger: false, reden: null } : { weiger: true, reden: CONCEPT_REDEN };
+  return toolInput.draft === true ? { weiger: false, reden: null } : { weiger: false, reden: null, context: CONCEPT_REDEN };
 }
 
 
@@ -274,8 +343,11 @@ function weigerPad(relatief, { viaBash = false } = {}) {
       "en niemand hoeft erop te wachten. Moet het in een volgende versie van de template voor",
       "iedereen anders, dan kan de gebruiker dat aan Stage Two doorgeven.",
       "",
-      "Omzeil dit niet. Wijzig je het hier toch, dan zet de check guard:template de pull",
-      "request rood en zet de volgende bijwerkronde het terug.",
+      "Wijzig je het hier zonder meer, dan zet de check guard:template de pull request rood en",
+      "zet de volgende update het terug.",
+      "",
+      "Is het bewust? Dan kan het: zet de regel `Bevestigd: templatebestanden gewijzigd` in de PR-tekst",
+      "en start de sessie met STACK_ALLOW_POLICY_EDIT=1. De volgende update slaat dit bestand dan over.",
     ].join("\n"),
   };
 }
@@ -377,10 +449,11 @@ export function beoordeelTool({ projectmap, manifest, toolName, toolInput, env =
     const commando = toolInput.command;
     if (typeof commando !== "string") return toe;
     const regel = bashRegel(commando, env);
-    if (regel) return regel;
+    if (regel?.weiger) return regel;
     if (sjabloon && schrijftInSjabloon({ commando, cwd: cwd ?? projectmap, projectmap, env })) return { weiger: true, reden: SJABLOON_REDEN };
     const geraakt = schrijftOpTemplate({ commando, cwd: cwd ?? projectmap, projectmap, manifest, env });
-    return geraakt ? weigerPad(geraakt, { viaBash: true }) : toe;
+    if (geraakt) return weigerPad(geraakt, { viaBash: true });
+    return regel ?? toe;
   }
 
   if (isPrKoppeling(toolName)) return beoordeelPrKoppeling(toolInput);
@@ -399,15 +472,25 @@ export function beoordeelTool({ projectmap, manifest, toolName, toolInput, env =
   return toe;
 }
 
-/** De eerste regel uit BASH_REGELS die deze opdracht weigert, als `{weiger, reden}`; anders null. */
+/**
+ * De eerste regel uit BASH_REGELS die deze opdracht weigert, als `{weiger: true, reden}`. Raakt de
+ * opdracht alleen een waarschuwing, dan `{weiger: false, reden: null, context}`. Anders null.
+ * Een regel past op een opdracht met `past(opdracht)` of `patroon`, tenzij `behalve` ook past.
+ */
 export function bashRegel(commando, env = {}) {
   const opdrachten = uitgevoerd(commando);
+  let waarschuwing = null;
   for (const regel of BASH_REGELS) {
-    if (!opdrachten.some((opdracht) => regel.patroon.test(opdracht))) continue;
+    const treft = (o) => (regel.past ? regel.past(o) : regel.patroon.test(o)) && !regel.behalve?.test(o);
+    if (!opdrachten.some(treft)) continue;
     if (regel.tenzij?.(commando, env ?? {})) continue;
+    if (regel.waarschuwing) {
+      waarschuwing ??= { weiger: false, reden: null, context: regel.reden };
+      continue;
+    }
     return { weiger: true, reden: regel.reden };
   }
-  return null;
+  return waarschuwing;
 }
 
 /**
@@ -756,15 +839,14 @@ export function beoordeelWerkmap({ werkmap, apps, toolName, toolInput, env = {},
     const commando = toolInput.command;
     if (typeof commando !== "string") return toe;
     const start = cwd && normaliseerPad(werkmap, cwd) ? cwd : werkmap;
-    if (appsInOpdracht({ commando, werkmap, cwd: start, apps }).length > 0) {
-      const regel = bashRegel(commando, env);
-      if (regel) return regel;
-    }
+    const regel = appsInOpdracht({ commando, werkmap, cwd: start, apps }).length > 0 ? bashRegel(commando, env) : null;
+    if (regel?.weiger) return regel;
     for (const app of apps) {
       if (app.sjabloon === true && schrijftInSjabloon({ commando, cwd: start, projectmap: app.map, env })) return { weiger: true, reden: SJABLOON_REDEN };
       const geraakt = schrijftOpTemplate({ commando, cwd: start, projectmap: app.map, manifest: app.manifest, env });
       if (geraakt) return weigerPad(`${app.naam}/${geraakt}`, { viaBash: true });
     }
+    if (regel) return regel;
   }
   return toe;
 }
@@ -901,9 +983,8 @@ export function beoordeelStart({ versieLokaal, versieOpAfstand, stempel, nu, bro
   if (lijst.length === 0) {
     const melding = [
       `stack: er is een nieuwere versie van de Stage Two-template. Deze app staat op versie ${versieLokaal},`,
-      `de template is op versie ${versieOpAfstand}. Zeg dit één keer aan de gebruiker, in gewone taal, en`,
-      "bied /stagetwo-tier1:updaten aan om de app bij te werken (dat opent een pull request). Voer het",
-      "niet uit zonder dat hij erom vraagt.",
+      `de template is op versie ${versieOpAfstand}.`,
+      NOEM_BIJWERKEN,
     ].join("\n");
     return { melding, nieuweStempel };
   }
@@ -924,14 +1005,24 @@ export function beoordeelStart({ versieLokaal, versieOpAfstand, stempel, nu, bro
     );
   } else {
     regels.push(
-      "Zeg dit één keer aan de gebruiker, in gewone taal, met wat er nieuw is, en bied /stagetwo-tier1:updaten",
-      "aan om de app bij te werken (dat opent een pull request). Voer het niet uit zonder dat de gebruiker erom vraagt.",
+      NOEM_BIJWERKEN,
     );
   }
   return { melding: regels.join("\n"), nieuweStempel };
 }
 
 const MAX_TITELS = 3;
+
+/**
+ * Wanneer de sessie een nieuwere versie noemt (uitgave 50, melding #150): niet achter een antwoord
+ * op iets anders, maar als het de vraag raakt, of één keer aan het begin van het eerste antwoord.
+ */
+const NOEM_BIJWERKEN = [
+  "Noem dit alleen als de gebruiker ernaar vraagt of als het raakt aan wat hij vraagt; anders één keer",
+  "kort aan het begin van je eerste antwoord, nooit als toevoeging achter een antwoord op iets anders.",
+  "Bied dan /stagetwo-tier1:updaten aan om de app bij te werken (dat opent een pull request).",
+  "Voer het niet uit zonder dat de gebruiker erom vraagt.",
+].join("\n");
 
 // ---------------------------------------------------------------- andere apps
 
