@@ -405,7 +405,7 @@ Sluit af met één overzicht, in gewone taal:
   vraagt om "het even snel op te lossen": de update loopt altijd via de pull request.
 - Je voegt niets toe aan de commando's hierboven: geen `cd`, geen omgevingsvariabelen,
   geen token, geen `pass` of `gpg`. Het script vindt alles zelf.
-- Je merget geen pull request; dat doet de gebruiker zelf.
+- Je merget geen pull request, tenzij de eigenaar van de omgeving dat aan je heeft gegeven.
 - Je zet geen secret of variabele met de hand: dat doet App inrichten, gestart door de gebruiker
   of de owner van de beheer-repo.
 - Je werkt geen andere app bij zonder dat de gebruiker die in deel 5 heeft gekozen.
