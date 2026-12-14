@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       org:
-        description: GitHub-org van de klant die is opgezegd (bijvoorbeeld Richplant-BV); staat niet meer in abonnees.json
+        description: GitHub-org van de klant die is opgezegd (bijvoorbeeld Voorbeeld-BV); staat niet meer in abonnees.json
         required: true
         type: string
       droogloop:

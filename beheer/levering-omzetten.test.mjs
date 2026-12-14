@@ -8,7 +8,7 @@ import { MARKETPLACE, pluginBron } from "../lib/plugin-bron.mjs";
 import { BRANCH, TITEL, hoofd, leesArgumenten, leesInstellingen, naarLevering, omzetten, prTekst } from "./levering-omzetten.mjs";
 import { ALLEEN_IN_BRON } from "./uitleveren.mjs";
 
-const ORG = "Richplant-BV";
+const ORG = "Voorbeeld-BV";
 const LEVERING = `${ORG}/stagetwo-plugin-tier1`;
 const b64 = (tekst) => Buffer.from(tekst, "utf8").toString("base64");
 
