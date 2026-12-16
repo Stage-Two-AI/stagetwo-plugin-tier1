@@ -365,7 +365,7 @@ test("--repo: een andere app bijwerken zonder dat die op deze computer staat, me
 });
 
 test("--repo: een andere app van een ander spoor wordt na het klonen geweigerd, zonder werkmap", () => {
-  for (const [variant, plugin] of [["cloudflare", /\/stagetwo-tier2:updaten/], [undefined, /oudere template/]]) {
+  for (const [variant, plugin] of [["cloudflare", /\/stagetwo-tier2:updaten/], ["cloudflare-openbaar", /\/stagetwo-tier2:updaten/], [undefined, /oudere template/]]) {
     const w = wereld();
     try {
       git(w.klant.checkout, "checkout", "-q", "main");
