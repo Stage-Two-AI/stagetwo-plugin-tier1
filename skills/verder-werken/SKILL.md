@@ -63,6 +63,16 @@ Template-versie 24 en nieuwer; bij een oudere versie geldt wat in de route van d
   `gh api repos/<eigenaar>/<naam>/pulls -X POST -f title="..." -f head=<branch> -f base=main -F body=@<bestand> -F draft=true`,
   of met de GitHub-koppeling van de sessie (met `draft: true`). De hook waarschuwt ook daar bij
   een pull request die geen concept is.
+- **Eerst schetsen?** (template 52 en nieuwer) Vraagt de gebruiker om het eerst alleen te zien
+  ("eerst alleen het scherm", "alleen visueel", "laat eerst zien"), of gaat het om schermwerk
+  waarvan de vorm nog niet vaststaat, volg dan "Eerst schetsen, dan bouwen" in de route; stel
+  het in het tweede geval één keer voor. Je wijzigt dan alleen het scherm, de gebruiker kijkt
+  mee in de preview op deze computer, en er komt nog geen pull request. Wat nog geen opslag
+  heeft, staat zolang in de browser, met een opmerking `SCHETS:` in de code. Zegt de gebruiker
+  dat het goed is, dan bouw je elk schetsstuk echt en gaat het als één pull request de gewone
+  weg. Er gaat nooit een `SCHETS:` live: `git grep "SCHETS:"` vindt niets meer voordat de pull
+  request op klaar gaat. Staat dat hoofdstuk nog niet in de route (een oudere template), dan
+  geldt wat hier staat.
 - **Kijk eerst zelf, lokaal, met echte gegevens** (template 34 en nieuwer). De preview in de
   Claude-app start de app op deze computer, zonder deur, als de vaste gebruiker
   `lokaal@voorbeeld.nl`. Bij de eerste start, en daarna eens per dag, laadt hij de testgegevens

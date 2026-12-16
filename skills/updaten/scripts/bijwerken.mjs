@@ -197,13 +197,14 @@ function isTemplateApp(map) {
 
 /**
  * Een app van een ander spoor: zeg welke plugin hem wel bijwerkt. Geen `variant` is het
- * Vercel-spoor, `"cloudflare"` het spoor met Cloudflare en Supabase.
+ * Vercel-spoor, `"cloudflare"` het spoor met Cloudflare en Supabase, `"cloudflare-openbaar"`
+ * de openbare template van datzelfde spoor.
  */
 export function anderSpoor(manifest) {
   const variant = manifest && typeof manifest === "object" ? manifest.variant : undefined;
   const reden =
-    variant === "cloudflare"
-      ? "deze app komt uit de template voor tier 2 van Stage Two (Cloudflare met Supabase); die werk je bij met /stagetwo-tier2:updaten van de andere Stage Two-plugin, niet met deze"
+    variant === "cloudflare" || variant === "cloudflare-openbaar"
+      ? "deze app komt uit een template voor tier 2 van Stage Two (Cloudflare met Supabase); die werk je bij met /stagetwo-tier2:updaten van de andere Stage Two-plugin, niet met deze"
       : variant === undefined || variant === null
         ? "deze app komt uit een oudere template van Stage Two die deze plugin niet bijwerkt; hij blijft werken zoals hij is. Overstappen naar tier 1 is herbouwen: zet het met Claude op een rij in /stagetwo-tier1:verder-werken (wie dat liever uitbesteedt, kan het als betaald werk door Stage Two laten doen)"
         : `deze app heeft variant ${JSON.stringify(variant)} in .claude/stack-manifest.json en is niet van tier 1; deze plugin werkt alleen apps uit de template voor tier 1 bij`;
